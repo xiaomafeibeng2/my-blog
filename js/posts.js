@@ -5,8 +5,40 @@
  */
 const POSTS = [
   {
+    id: "ib-network-topology-plan",
+    title: "30 × A100 InfiniBand HDR 组网方案全图（可交互拓扑 + 布线表）",
+    date: "2026-11-30",
+    tag: "基础设施",
+    cover: "",
+    gradient: "linear-gradient(135deg, #0b63ce, #0f1723)",
+    excerpt: "一页看完：rail-optimized 双平面拓扑、240 条链路明细（可搜索/导出 CSV）、PKey 隔离、BOM 清单与扩容到 40 台的路径。",
+    content: `
+      <p>这是《30 台 A100 整机的 InfiniBand HDR 组网方案》配套的<strong>交互式方案页</strong>，独立成文方便单独查阅、转发和打印归档。</p>
+
+      <h2>页面里有什么</h2>
+      <ul>
+        <li><strong>SVG 拓扑图</strong>：8 台 QM8790 双平面 + 30 节点 × 8 张 ConnectX-6，rail 对应关系一眼可查。</li>
+        <li><strong>240 条链路明细</strong>：按节点 / 交换机 / 端口搜索筛选，可导出 CSV 直接交给施工队。</li>
+        <li><strong>PKey 与租户隔离</strong>：整机租赁场景的隔离粒度与配置示例。</li>
+        <li><strong>BOM 清单</strong>：交换机、光模块（含长度分档）、AOC、配线架数量。</li>
+        <li><strong>扩容路径</strong>：预留端口如何在不加交换机的情况下扩到 40 台。</li>
+        <li><strong>验收清单</strong>：链路 up 率、误码、perftest、布线核对四步。</li>
+      </ul>
+
+      <p style="margin-top:22px">
+        <a href="ib-network-topology.html"><strong>→ 打开完整方案页（可交互拓扑与布线表）</strong></a>
+      </p>
+
+      <blockquote>建议用桌面端浏览器打开，表格列较多；手机端可横向滚动查看布线明细，打印时选择「横向 + 背景图形」。</blockquote>
+
+      <h2>配套阅读</h2>
+      <p>方案选型的推导过程（为什么是单层双平面而不是两层 Fat-Tree、为什么 1:1 无阻塞、机柜与配电怎么摆）在这篇：<a href="post.html?id=infiniband-hdr-cluster-network">30 台 A100 整机的 InfiniBand HDR 组网方案</a>。</p>
+    `
+  },
+
+  {
     id: "infiniband-hdr-cluster-network",
-    title: "30 台 A100 整机的 InfiniBand HDR 组网方案（附可交互拓扑图）",
+    title: "30 台 A100 整机的 InfiniBand HDR 组网方案",
     date: "2026-11-30",
     tag: "基础设施",
     cover: "",
@@ -79,14 +111,9 @@ tenant_beta       0x8002 full  Node01:5-8 Node03:5-8
       <p>机柜密度按 20 kW/柜 起算需要 12 个计算柜，实际做 8 柜布局时单机柜已接近 25 kW，配电和送风要提前确认——很多项目卡在这里，不是网络。</p>
 
       <h2>完整拓扑图与布线表</h2>
-      <p>下面是可交互的方案页，包含 SVG 拓扑、240 条可搜索/导出的链路明细、BOM 与扩容路径。表格太长，建议点右上角在新窗口打开，或用浏览器的打印功能导出 PDF 存档。</p>
-      <div class="full-bleed">
-        <div class="embed-bar">
-          <span>ib-network-topology.html · 30 × A100 HDR 组网方案全图</span>
-          <a href="ib-network-topology.html" target="_blank" rel="noopener">在新窗口打开 ↗</a>
-        </div>
-        <iframe class="embed-frame" src="ib-network-topology.html" title="InfiniBand HDR 组网拓扑图" loading="lazy"></iframe>
-      </div>
+      <p>SVG 拓扑、240 条可搜索/导出的链路明细、BOM 与扩容路径已单独成文，见
+        <a href="post.html?id=ib-network-topology-plan">《30 × A100 InfiniBand HDR 组网方案全图（可交互）》</a>；
+        那篇里可直接跳到方案页并用浏览器打印导出 PDF 存档。</p>
 
       <h2>复盘：三件事最费脑子</h2>
       <p>① rail 对应关系的布线纪律（性能掉 20~40% 且难定位，全靠施工阶段的表和执行）；② 端口号 = 节点编号这个约定的价值远超预期，故障定位时间从查表变成读号；③ 隔离粒度按售卖形态决定，整机与半机的复杂度差一个数量级。</p>
