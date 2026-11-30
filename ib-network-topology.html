@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>30 台 A100 8 卡整机 · InfiniBand HDR 组网方案</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1b1f24; --muted:#5b6572; --card:#fff;
+    --line:#dfe3e8; --accent:#0b63ce; --ok:#0d7a3f; --warn:#b45309;
+    --ib:#0b63ce; --storage:#0d7a3f; --oob:#7c3aed; --edge:#b45309;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:15px/1.65 -apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+  header{background:#0f1723;color:#fff;padding:34px 28px 28px}
+  header .wrap{max-width:1180px;margin:0 auto}
+  header h1{margin:0 0 8px;font-size:26px;letter-spacing:.3px}
+  header p{margin:0;color:#a9b6c8;font-size:14px}
+  .badges{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
+  .badge{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);
+    border-radius:999px;padding:4px 12px;font-size:12.5px}
+  main{max-width:1180px;margin:0 auto;padding:24px 28px 64px}
+  nav{position:sticky;top:0;z-index:9;background:#fff;border-bottom:1px solid var(--line);
+    margin:0 -28px 26px;padding:10px 28px;overflow-x:auto;white-space:nowrap}
+  nav a{color:var(--muted);text-decoration:none;font-size:13.5px;margin-right:18px}
+  nav a:hover{color:var(--accent)}
+  section{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:22px 24px;margin-bottom:22px}
+  h2{margin:0 0 14px;font-size:19px;padding-left:11px;border-left:4px solid var(--accent)}
+  h3{margin:22px 0 10px;font-size:15.5px;color:#2b3340}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin:6px 0 10px}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:#eef2f7;font-weight:600;color:#2b3340}
+  tbody tr:nth-child(even){background:#fafbfc}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-bottom:6px}
+  .kpi{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:#fbfcfe}
+  .kpi b{display:block;font-size:22px;color:var(--accent);margin-bottom:2px}
+  .kpi span{font-size:12.5px;color:var(--muted)}
+  .note{border-left:3px solid var(--warn);background:#fff8ed;padding:10px 14px;
+    border-radius:0 8px 8px 0;font-size:13.5px;margin:12px 0;color:#4a3c22}
+  .good{border-left-color:var(--ok);background:#f0fbf4;color:#1d4030}
+  code,pre{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace}
+  code{background:#eef1f5;padding:1px 5px;border-radius:4px;font-size:13px}
+  pre{background:#0f1723;color:#e6edf6;padding:14px 16px;border-radius:10px;
+    overflow-x:auto;font-size:12.8px;line-height:1.55}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;margin:6px 0 14px;color:var(--muted)}
+  .dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  .tools input,.tools select{border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px}
+  .scroll{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+  .scroll table{margin:0}
+  .scroll thead th{position:sticky;top:0;background:#eef2f7;z-index:2}
+  .mono{font-family:Consolas,monospace;font-size:12.5px}
+  .count{color:var(--muted);font-size:12.5px}
+  svg{width:100%;height:auto;display:block}
+  .sw{fill:#eaf2fc;stroke:var(--ib);stroke-width:1.6}
+  .swB{fill:#eef4fd;stroke:var(--ib);stroke-width:1.6;stroke-dasharray:4 2.5}
+  .box{fill:#f3f4f6;stroke:#9aa4b2;stroke-width:1.4}
+  .node{fill:#e8f7ee;stroke:var(--storage);stroke-width:1.4}
+  .lbl{font-size:12px;fill:#232a33}
+  .lbl-s{font-size:10.5px;fill:#5b6572}
+  .lbl-w{font-size:12px;fill:#fff;font-weight:600}
+  .grp{fill:none;stroke:var(--ib);stroke-width:1.6;stroke-dasharray:6 4;rx:10}
+  .link-ib{stroke:var(--ib);stroke-width:2;fill:none}
+  .link-st{stroke:var(--storage);stroke-width:2;fill:none;stroke-dasharray:7 4}
+  .link-oo{stroke:var(--oob);stroke-width:2;fill:none;stroke-dasharray:3 3}
+  .link-ed{stroke:var(--edge);stroke-width:2;fill:none}
+  footer{max-width:1180px;margin:0 auto;padding:0 28px 40px;color:var(--muted);font-size:12.5px}
+  @media print{nav,.tools{display:none}section{break-inside:avoid;border:none}header{background:#0f1723 !important;-webkit-print-color-adjust:exact}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>30 × A100 8 卡整机 · InfiniBand HDR 组网方案</h1>
+    <p>rail-optimized 单层双平面 · 1:1 无阻塞 · 面向对外租赁（整机隔离）· 预留至 40 台零成本扩容</p>
+    <div class="badges">
+      <span class="badge">规模 30 台 / 240 GPU</span>
+      <span class="badge">HDR 200Gb/s</span>
+      <span class="badge">8 × QM8790 交换机</span>
+      <span class="badge">单跳 · 无 spine</span>
+      <span class="badge">每机 1.6 Tb/s</span>
+      <span class="badge">可扩展至 40 台</span>
+    </div>
+  </div>
+</header>
+
+<main>
+<nav>
+  <a href="#s1">1 设计结论</a>
+  <a href="#s2">2 网络拓扑图</a>
+  <a href="#s3">3 连线规则</a>
+  <a href="#s4">4 布线表</a>
+  <a href="#s5">5 设备清单 BOM</a>
+  <a href="#s6">6 扩容路径</a>
+  <a href="#s7">7 租户隔离与运维</a>
+  <a href="#s8">8 验收指标</a>
+</nav>
+
+<section id="s1">
+  <h2>1. 设计结论</h2>
+  <div class="grid">
+    <div class="kpi"><b>8 台</b><span>QM8790 40 口 HDR 交换机（4 台 Plane A + 4 台 Plane B），不需要 spine</span></div>
+    <div class="kpi"><b>240 口</b><span>已用下联口（30 机 × 8 rail），剩余 80 口预留</span></div>
+    <div class="kpi"><b>1:1</b><span>blocking-free，任意两机同 rail 单跳 200Gb/s</span></div>
+    <div class="kpi"><b>1.6 Tb/s</b><span>每机聚合带宽（8 × 200Gb/s ≈ 200 GB/s）</span></div>
+    <div class="kpi"><b>40 台</b><span>不加交换机的扩展上限（标准 SuperPOD 单元规模）</span></div>
+    <div class="kpi"><b>~240 kW</b><span>IT 负载（30 × 6.5kW 计算 + 网络/存储），含 PUE 约 300~320 kW</span></div>
+  </div>
+
+  <table>
+    <thead><tr><th style="width:23%">项目</th><th style="width:27%">取值</th><th>说明 / 依据</th></tr></thead>
+    <tbody>
+      <tr><td>节点形态</td><td>DGX A100 / HGX A100 8 卡</td>
+        <td>8 张单口 ConnectX-6 VPI HDR（每 GPU 对应一张网卡、一个 rail），另有 2 × ConnectX-6 Dx 200GbE 用于存储与管理。节点内 600 GB/s NVSwitch 互联。</td></tr>
+      <tr><td>每机 IB 端口</td><td>8 × 200Gb/s</td><td>30 × 8 = <b>240</b> 个 HDR 端口</td></tr>
+      <tr><td>架构类型</td><td>Fat-tree 退化的 <b>单层 rail-optimized</b></td>
+        <td>每个 rail（GPU 编号）独立成一张 40 口交换机，所有节点的第 N 号 GPU 全部落在同一台交换机上 → 单跳、无收敛。</td></tr>
+      <tr><td>平面划分</td><td>Plane A = rail0-3<br>Plane B = rail4-7</td>
+        <td>按 HGX baseboard 的 PCIe / NVSwitch 亲和域切分。单根线或单卡故障只损失 1 张 GPU 的对外带宽，不会整机失联。</td></tr>
+      <tr><td>跨 rail 流量</td><td>优先走 NVLink</td>
+        <td>机内跨 rail 由 NVSwitch 600GB/s 承担（比 IB 快 3 倍），故无需 spine 做全互联 —— 这是不做两层的核心原因。</td></tr>
+      <tr><td>存储网</td><td>独立 100/200Gb/s RoCE</td>
+        <td>与计算网物理隔离，每机 2 × 200GbE（CX6 Dx）双归到 2 台存储交换机，跑 WEKA / GPFS / Lustre。</td></tr>
+      <tr><td>带外管理</td><td>独立 1/10GbE</td>
+        <td>BMC/IPMI 与 OS 管理网再分 VLAN，2 台 48 口管理交换机堆叠。</td></tr>
+      <tr><td>Subnet Manager</td><td>OpenSM，部署在交换机上</td>
+        <td>SW-A0 = master，SW-A1 = standby（SM priority 指定），管理节点仅作调试用 not-a-SM。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note">
+    <b>为什么不上两层（leaf + spine）：</b>30 台规模下若坚持 8 rail × 2 层，每台 leaf 需要 30 下联 + 30 上联 = 60 口 &gt; 40 口，
+    只能把每个 rail 拆成 2 台 leaf → 交换机数量从 <b>8 台涨到 24 台</b>，多花钱、多一层时延与故障域，
+    而收益（跨 rail 全互联）早已被 NVLink 覆盖。NVIDIA DGX SuperPOD 的 HDR 参考架构同样是单层 8-plane。
+    <br><br>
+    <b>什么时候才需要两层：</b>规模超过 40 台（端口耗尽）、或需要在 IB 上跑大量跨 rail 存储/HPC 混合流量、或要求 GPU 级分片租户共享一张 rail。
+  </div>
+</section>
+
+<section id="s2">
+  <h2>2. 网络拓扑图</h2>
+  <div class="legend">
+    <span><i class="dot" style="background:var(--ib)"></i>IB 计算网 HDR 200Gb/s</span>
+    <span><i class="dot" style="background:var(--storage)"></i>存储网 100/200G RoCE</span>
+    <span><i class="dot" style="background:var(--oob)"></i>带外管理 1/10GbE</span>
+    <span><i class="dot" style="background:var(--edge)"></i>租户/出口</span>
+  </div>
+
+  <svg viewBox="0 0 1200 780" role="img" aria-label="IB 网络拓扑图">
+    <!-- ===== 顶部：出口 / 管理 / 存储 ===== -->
+    <rect class="box" x="30" y="24" width="150" height="46" rx="8"/>
+    <text class="lbl" x="105" y="44" text-anchor="middle" font-weight="600">客户 / 公网</text>
+    <text class="lbl-s" x="105" y="60" text-anchor="middle">租户接入</text>
+
+    <rect class="box" x="230" y="24" width="200" height="46" rx="8" stroke="var(--edge)"/>
+    <text class="lbl" x="330" y="44" text-anchor="middle" font-weight="600">Edge 防火墙</text>
+    <text class="lbl-s" x="330" y="60" text-anchor="middle">2 × SN3700C 25/100GbE</text>
+
+    <rect class="box" x="500" y="24" width="190" height="46" rx="8" stroke="var(--oob)"/>
+    <text class="lbl" x="595" y="44" text-anchor="middle" font-weight="600">带外管理网</text>
+    <text class="lbl-s" x="595" y="60" text-anchor="middle">2 × 48 口 1/10GbE</text>
+
+    <rect class="box" x="760" y="24" width="200" height="46" rx="8" stroke="var(--storage)"/>
+    <text class="lbl" x="860" y="44" text-anchor="middle" font-weight="600">存储网 (RoCE)</text>
+    <text class="lbl-s" x="860" y="60" text-anchor="middle">2 × SN3700 100/200G</text>
+
+    <rect class="box" x="1020" y="24" width="150" height="46" rx="8"/>
+    <text class="lbl" x="1095" y="44" text-anchor="middle" font-weight="600">存储集群</text>
+    <text class="lbl-s" x="1095" y="60" text-anchor="middle">WEKA/GPFS/Lustre</text>
+
+    <line class="link-ed" x1="180" y1="47" x2="230" y2="47"/>
+    <line class="link-ed" x1="430" y1="47" x2="500" y2="47"/>
+    <line class="link-st" x1="960" y1="47" x2="1020" y2="47"/>
+
+    <!-- ===== 中左：调度 / SM 管理节点 ===== -->
+    <rect class="box" x="30" y="130" width="150" height="58" rx="8"/>
+    <text class="lbl" x="105" y="152" text-anchor="middle" font-weight="600">SLURM 集群</text>
+    <text class="lbl-s" x="105" y="168" text-anchor="middle">controller ×3</text>
+    <text class="lbl-s" x="105" y="182" text-anchor="middle">login ×2</text>
+    <line class="link-ed" x1="105" y1="70" x2="105" y2="130"/>
+
+    <!-- ===== IB 数据平面大框 ===== -->
+    <rect class="grp" x="220" y="120" width="950" height="360" rx="12"/>
+    <text class="lbl" x="238" y="142" font-weight="600" fill="var(--ib)">
+      IB DATA PLANE — HDR 200Gb/s · rail-optimized · 单层 · 1:1 无阻塞（每台上联 40 口全部用作节点下联）
+    </text>
+
+    <!-- Plane A 框 -->
+    <rect x="245" y="160" width="450" height="300" rx="10" fill="#f7fbff" stroke="var(--ib)" stroke-width="1.2"/>
+    <text class="lbl" x="262" y="182" font-weight="600" fill="var(--ib)">PLANE A （rail 0-3）</text>
+
+    <g>
+      <rect class="sw" x="262" y="200" width="200" height="54" rx="6"/>
+      <text class="lbl" x="362" y="222" text-anchor="middle" font-weight="600">SW-A0 · QM8790</text>
+      <text class="lbl-s" x="362" y="240" text-anchor="middle">rail0 · 30 下联 + 10 留 · SM master</text>
+
+      <rect class="sw" x="478" y="200" width="200" height="54" rx="6"/>
+      <text class="lbl" x="578" y="222" text-anchor="middle" font-weight="600">SW-A1 · QM8790</text>
+      <text class="lbl-s" x="578" y="240" text-anchor="middle">rail1 · 30 下联 + 10 留 · SM standby</text>
+
+      <rect class="sw" x="262" y="272" width="200" height="54" rx="6"/>
+      <text class="lbl" x="362" y="294" text-anchor="middle" font-weight="600">SW-A2 · QM8790</text>
+      <text class="lbl-s" x="362" y="312" text-anchor="middle">rail2 · 30 下联 + 10 留</text>
+
+      <rect class="sw" x="478" y="272" width="200" height="54" rx="6"/>
+      <text class="lbl" x="578" y="294" text-anchor="middle" font-weight="600">SW-A3 · QM8790</text>
+      <text class="lbl-s" x="578" y="312" text-anchor="middle">rail3 · 30 下联 + 10 留</text>
+    </g>
+
+    <text class="lbl-s" x="262" y="352">GPU0→rail0 · GPU1→rail1 · GPU2→rail2 · GPU3→rail3</text>
+    <text class="lbl-s" x="262" y="372">每根线 = 1 × HDR 200G QSFP56 DAC（同柜 ≤3m，跨柜用 AOC）</text>
+    <rect x="262" y="386" width="416" height="58" rx="6" fill="#eaf2fc" stroke="var(--ib)" stroke-dasharray="3 3"/>
+    <text class="lbl-s" x="272" y="405" fill="#232a33">Plane A 小计：4 台 × 40 口 = 160 口，已用 120 / 预留 40</text>
+    <text class="lbl-s" x="272" y="423" fill="#232a33">每机 4 × 200Gb/s = 800 Gb/s（Plane A 侧）</text>
+
+    <!-- Plane B 框 -->
+    <rect x="705" y="160" width="450" height="300" rx="10" fill="#f7fbff" stroke="var(--ib)" stroke-width="1.2" stroke-dasharray="6 4"/>
+    <text class="lbl" x="722" y="182" font-weight="600" fill="var(--ib)">PLANE B （rail 4-7）</text>
+
+    <g>
+      <rect class="swB" x="722" y="200" width="200" height="54" rx="6"/>
+      <text class="lbl" x="822" y="222" text-anchor="middle" font-weight="600">SW-B0 · QM8790</text>
+      <text class="lbl-s" x="822" y="240" text-anchor="middle">rail4 · 30 下联 + 10 留</text>
+
+      <rect class="swB" x="938" y="200" width="200" height="54" rx="6"/>
+      <text class="lbl" x="1038" y="222" text-anchor="middle" font-weight="600">SW-B1 · QM8790</text>
+      <text class="lbl-s" x="1038" y="240" text-anchor="middle">rail5 · 30 下联 + 10 留</text>
+
+      <rect class="swB" x="722" y="272" width="200" height="54" rx="6"/>
+      <text class="lbl" x="822" y="294" text-anchor="middle" font-weight="600">SW-B2 · QM8790</text>
+      <text class="lbl-s" x="822" y="312" text-anchor="middle">rail6 · 30 下联 + 10 留</text>
+
+      <rect class="swB" x="938" y="272" width="200" height="54" rx="6"/>
+      <text class="lbl" x="1038" y="294" text-anchor="middle" font-weight="600">SW-B3 · QM8790</text>
+      <text class="lbl-s" x="1038" y="312" text-anchor="middle">rail7 · 30 下联 + 10 留</text>
+    </g>
+
+    <text class="lbl-s" x="722" y="352">GPU4→rail4 · GPU5→rail5 · GPU6→rail6 · GPU7→rail7</text>
+    <text class="lbl-s" x="722" y="372">Plane B 与 A 完全对称，故障域互相独立</text>
+    <rect x="722" y="386" width="416" height="58" rx="6" fill="#eef4fd" stroke="var(--ib)" stroke-dasharray="3 3"/>
+    <text class="lbl-s" x="732" y="405" fill="#232a33">Plane B 小计：4 台 × 40 口 = 160 口，已用 120 / 预留 40</text>
+    <text class="lbl-s" x="732" y="423" fill="#232a33">合计 8 台 / 320 口 / 已用 240 / 预留 80</text>
+
+    <!-- 汇聚总线 -->
+    <line class="link-ib" x1="220" y1="500" x2="1170" y2="500"/>
+    <text class="lbl-s" x="228" y="494" fill="var(--ib)">下联汇聚：每 rail × 30 节点 = 240 × 200G HDR 链路（图中以总线代表）</text>
+    <g stroke="var(--ib)" stroke-width="2">
+      <line x1="362" y1="444" x2="362" y2="500"/>
+      <line x1="578" y1="444" x2="578" y2="500"/>
+      <line x1="822" y1="444" x2="822" y2="500"/>
+      <line x1="1038" y1="444" x2="1038" y2="500"/>
+    </g>
+
+    <!-- ===== 节点池 ===== -->
+    <rect x="220" y="516" width="950" height="150" rx="12" class="node"/>
+    <text class="lbl" x="238" y="538" font-weight="600">节点池：30 × DGX/HGX A100 8 卡（分布 8 个机架，每柜 3~4 台）</text>
+
+    <g>
+      <!-- 机架示意 -->
+      <g font-size="10.5" fill="#232a33" text-anchor="middle">
+        <rect x="250" y="552" width="105" height="76" rx="6" fill="#fff" stroke="#9aa4b2"/>
+        <text x="302" y="570" font-weight="600">Rack R1</text>
+        <text x="302" y="586">Node01-04</text>
+        <text x="302" y="601" fill="#5b6572">32 GPU</text>
+        <text x="302" y="617" fill="#5b6572">~26 kW</text>
+
+        <rect x="368" y="552" width="105" height="76" rx="6" fill="#fff" stroke="#9aa4b2"/>
+        <text x="420" y="570" font-weight="600">Rack R2</text>
+        <text x="420" y="586">Node05-08</text>
+        <text x="420" y="601" fill="#5b6572">32 GPU</text>
+        <text x="420" y="617" fill="#5b6572">~26 kW</text>
+
+        <rect x="486" y="552" width="105" height="76" rx="6" fill="#fff" stroke="#9aa4b2"/>
+        <text x="538" y="570" font-weight="600">Rack R3</text>
+        <text x="538" y="586">Node09-12</text>
+        <text x="538" y="601" fill="#5b6572">32 GPU</text>
+        <text x="538" y="617" fill="#5b6572">~26 kW</text>
+
+        <rect x="604" y="552" width="105" height="76" rx="6" fill="#fff" stroke="#9aa4b2"/>
+        <text x="656" y="570" font-weight="600">Rack R4</text>
+        <text x="656" y="586">Node13-16</text>
+        <text x="656" y="601" fill="#5b6572">32 GPU</text>
+        <text x="656" y="617" fill="#5b6572">~26 kW</text>
+
+        <rect x="722" y="552" width="105" height="76" rx="6" fill="#fff" stroke="#9aa4b2"/>
+        <text x="774" y="570" font-weight="600">Rack R5</text>
+        <text x="774" y="586">Node17-20</text>
+        <text x="774" y="601" fill="#5b6572">32 GPU</text>
+        <text x="774" y="617" fill="#5b6572">~26 kW</text>
+
+        <rect x="840" y="552" width="105" height="76" rx="6" fill="#fff" stroke="#9aa4b2"/>
+        <text x="892" y="570" font-weight="600">Rack R6</text>
+        <text x="892" y="586">Node21-24</text>
+        <text x="892" y="601" fill="#5b6572">32 GPU</text>
+        <text x="892" y="617" fill="#5b6572">~26 kW</text>
+
+        <rect x="958" y="552" width="105" height="76" rx="6" fill="#fff" stroke="#9aa4b2"/>
+        <text x="1010" y="570" font-weight="600">Rack R7</text>
+        <text x="1010" y="586">Node25-27</text>
+        <text x="1010" y="601" fill="#5b6572">24 GPU</text>
+        <text x="1010" y="617" fill="#5b6572">~20 kW</text>
+
+        <rect x="1076" y="552" width="80" height="76" rx="6" fill="#fff" stroke="#9aa4b2"/>
+        <text x="1116" y="570" font-weight="600">R8</text>
+        <text x="1116" y="586">Node28-30</text>
+        <text x="1116" y="601" fill="#5b6572">24 GPU</text>
+        <text x="1116" y="617" fill="#5b6572">预留位</text>
+      </g>
+    </g>
+    <text class="lbl-s" x="238" y="654">单节点：8 × CX6 HDR 200G（GPU i → rail i） + 2 × CX6 Dx 200GbE（存储/管理） + 机内 NVSwitch 600 GB/s</text>
+
+    <!-- 存储 / 带外 下到节点池 -->
+    <path class="link-st" d="M 860 70 L 860 100 L 1188 100 L 1188 700 L 1175 700"/>
+    <text class="lbl-s" x="1150" y="118" fill="var(--storage)" text-anchor="end">每机 2 × 200G 双归存储交换机</text>
+
+    <path class="link-oo" d="M 595 70 L 595 108 L 200 108 L 200 700 L 220 700"/>
+    <text class="lbl-s" x="205" y="126" fill="var(--oob)">每机 BMC + 管理口（独立物理网）</text>
+    <line class="link-oo" x1="180" y1="159" x2="200" y2="159"/>
+
+    <!-- 底部说明 -->
+    <rect x="30" y="700" width="1140" height="60" rx="10" fill="#fff" stroke="var(--line)"/>
+    <text class="lbl" x="48" y="722">关键性质：① 任意两节点同 rail 通信 = 1 跳 200Gb/s（无阻塞）；② 节点内跨 rail = NVLink 600GB/s，不上 IB；</text>
+    <text class="lbl" x="48" y="742">③ 每台交换机 30 口已用 / 10 口预留 → 可直接扩到 40 台整机；④ 计算、存储、管理三网物理分离，互不影响 SLA。</text>
+  </svg>
+</section>
+
+<section id="s3">
+  <h2>3. 连线规则（rail-optimized 映射）</h2>
+  <p>必须严格按 <b>GPU 编号 ↔ rail ↔ 交换机</b> 对应关系布线，否则 NCCL/HCCL 的通道亲和性会被破坏，实测带宽可掉 20~40%。</p>
+
+  <table>
+    <thead><tr><th>GPU</th><th>网卡</th><th>Rail</th><th>交换机</th><th>平面</th><th>交换机端口</th></tr></thead>
+    <tbody>
+      <tr><td>GPU0</td><td>reth / mlx5_0</td><td>rail0</td><td>SW-A0</td><td>A</td><td>1 - 30</td></tr>
+      <tr><td>GPU1</td><td>mlx5_1</td><td>rail1</td><td>SW-A1</td><td>A</td><td>1 - 30</td></tr>
+      <tr><td>GPU2</td><td>mlx5_2</td><td>rail2</td><td>SW-A2</td><td>A</td><td>1 - 30</td></tr>
+      <tr><td>GPU3</td><td>mlx5_3</td><td>rail3</td><td>SW-A3</td><td>A</td><td>1 - 30</td></tr>
+      <tr><td>GPU4</td><td>mlx5_4</td><td>rail4</td><td>SW-B0</td><td>B</td><td>1 - 30</td></tr>
+      <tr><td>GPU5</td><td>mlx5_5</td><td>rail5</td><td>SW-B1</td><td>B</td><td>1 - 30</td></tr>
+      <tr><td>GPU6</td><td>mlx5_6</td><td>rail6</td><td>SW-B2</td><td>B</td><td>1 - 30</td></tr>
+      <tr><td>GPU7</td><td>mlx5_7</td><td>rail7</td><td>SW-B3</td><td>B</td><td>1 - 30</td></tr>
+    </tbody>
+  </table>
+
+  <h3>端口分配约定</h3>
+  <pre>交换机端口 1..30   → Node01..Node30（端口号 = 节点编号，一眼可查，免维护表格）
+交换机端口 31..40  → 预留（用于扩容到 40 台，或接 IB 存储 / GB200 桥接）
+节点侧 mlx5_N      → 第 N 号 GPU 的 ConnectX-6，只上 SW-(PlaneA|B)N%4 的 port = 节点序号</pre>
+
+  <div class="note good">
+    <b>布线口诀：</b>「一台交换机 = 一个 GPU 编号 = 一条 NVLink 域」。<br>
+    线缆：同柜 Node↔TOR 用 <code>2m HDR DAC</code>；跨柜用 <code>3~5m DAC</code>；&gt;5m 或长距离跨列用 <code>AOC MMA4Z00-005/010</code>。
+    全 240 条链路建议 DAC : AOC ≈ 8 : 2（DAC 便宜一半、零功耗、故障率更低）。
+  </div>
+
+  <h3>线缆长度估算（8 柜 + 2 网络柜布局）</h3>
+  <table>
+    <thead><tr><th>场景</th><th>规格</th><th>数量（估）</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>节点与 IB 柜同列</td><td>HDR DAC 2m</td><td>~150</td><td>IB 交换机柜紧邻计算柜布置</td></tr>
+      <tr><td>跨 1~2 柜</td><td>HDR DAC 3m / 5m</td><td>~70</td><td>列内相邻</td></tr>
+      <tr><td>跨列 / 远距离</td><td>HDR AOC 7~10m</td><td>~20</td><td>尽量避免，先优化机柜布局</td></tr>
+      <tr><td>备件</td><td>DAC 2m/3m 各 10</td><td>20</td><td>租赁场景故障换线成本极低，务必备件</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="s4">
+  <h2>4. 完整布线表（240 条链路，可搜索 / 导出）</h2>
+  <div class="tools">
+    <input id="q" type="search" placeholder="搜索：节点号 / 交换机 / rail / GPU…" size="34">
+    <select id="fPlane">
+      <option value="">全部平面</option><option value="A">Plane A</option><option value="B">Plane B</option>
+    </select>
+    <select id="fRack">
+      <option value="">全部机柜</option>
+      <option value="R1">R1 (Node01-04)</option><option value="R2">R2 (Node05-08)</option>
+      <option value="R3">R3 (Node09-12)</option><option value="R4">R4 (Node13-16)</option>
+      <option value="R5">R5 (Node17-20)</option><option value="R6">R6 (Node21-24)</option>
+      <option value="R7">R7 (Node25-27)</option><option value="R8">R8 (Node28-30)</option>
+    </select>
+    <button id="csv">导出 CSV</button>
+    <span class="count" id="cnt"></span>
+  </div>
+  <div class="scroll">
+    <table id="cab">
+      <thead><tr>
+        <th>节点</th><th>机柜</th><th>GPU</th><th>网卡(节点侧)</th><th>节点端口</th>
+        <th>Rail</th><th>平面</th><th>交换机</th><th>交换机端口</th><th>线缆</th><th>速率</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+
+<section id="s5">
+  <h2>5. 设备清单 BOM</h2>
+  <table>
+    <thead><tr><th style="width:5%">#</th><th style="width:16%">类别</th><th style="width:30%">型号 / 规格</th><th style="width:9%">数量</th><th>备注</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>IB 交换机</td><td>NVIDIA QM8790（SDX8790 同族）40 × HDR 200Gb/s，1U</td><td>8</td><td>建议 +1 台备件；机架套件 + 2 × 电源冗余</td></tr>
+      <tr><td>2</td><td>IB 铜缆</td><td>MCP1650-Vx 系列 QSFP56 HDR DAC 2/3/5m</td><td>220</td><td>240 链路中的 DAC 部分，按布线长度分配</td></tr>
+      <tr><td>3</td><td>IB 光缆</td><td>MMA4Z00 HDR AOC 5/7/10m</td><td>~20</td><td>跨列长距；备件各 2</td></tr>
+      <tr><td>4</td><td>存储交换机</td><td>NVIDIA SN3700（32 × 100G）或 SN3700C（100G）</td><td>2</td><td>每机 2 × 200G CX6 Dx 双归；若需 200G 口改用 SN3700C 或 QM8790 空余口</td></tr>
+      <tr><td>5</td><td>带外管理交换机</td><td>48 × 1/10GbE + 4 × SFP+，支持堆叠</td><td>2</td><td>BMC 与 OS mgmt 分 VLAN，禁止与业务共享</td></tr>
+      <tr><td>6</td><td>Edge / 出口</td><td>防火墙（≥10Gbps 吞吐）+ 25/100GbE 出口交换机</td><td>各 2</td><td>租户 overlay 用 VXLAN/EVPN，公网 IP 与 NAT 在此层</td></tr>
+      <tr><td>7</td><td>管理 / 调度节点</td><td>1U 双路 + NVMe，跑 SLURM + 监控 + 自动化</td><td>5</td><td>3 controller（其中 1 兼 login）+ 2 login，独立于计算节点</td></tr>
+      <tr><td>8</td><td>监控采集</td><td>Prometheus + Grafana + node_exporter + DCGM + SNMP/gNMI</td><td>1 套</td><td>8 台交换机全量开 telemetry</td></tr>
+      <tr><td>9</td><td>机架</td><td>42U 智能机柜（含理线架、盲板）</td><td>10</td><td>8 计算柜 + 2 网络柜（IB / 以太分开）</td></tr>
+      <tr><td>10</td><td>PDU / UPS</td><td>三相 32A 智能 PDU × 20；UPS ≥ 320kVA</td><td>—</td><td>单机 ~6.5kW，每柜 3~4 台 → 20~26kW/柜</td></tr>
+      <tr><td>11</td><td>制冷</td><td>列间空调 或 冷板液冷 + CDU</td><td>—</td><td>A100 DGX 风冷需冷热通道封闭，单柜 &gt;25kW 建议液冷</td></tr>
+      <tr><td>12</td><td>标签 / 耗材</td><td>光纤标签、魔术贴理线带、DAC 护弯弹簧</td><td>—</td><td>租赁场景交付质量最直观的部分</td></tr>
+    </tbody>
+  </table>
+
+  <h3>功耗与机房要求</h3>
+  <table>
+    <thead><tr><th>项</th><th>估算</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>计算负载</td><td>30 × 6.5 kW ≈ <b>195 kW</b></td><td>DGX A100 典型满负荷（TDP 上限，含 GPU 400W×8）</td></tr>
+      <tr><td>网络 + 存储 + 管理</td><td>≈ 25 ~ 40 kW</td><td>8 交换机 ~1.5kW/台 + 存储节点 + 边缘</td></tr>
+      <tr><td>IT 总负载</td><td><b>约 220 ~ 240 kW</b></td><td>按 240 kW 规划更保险</td></tr>
+      <tr><td>市电（含 PUE）</td><td>PUE 1.25 → ~300 kW；PUE 1.1 → ~265 kW</td><td>风冷实际 PUE 常在 1.35~1.5，液冷可到 1.1~1.2</td></tr>
+      <tr><td>机柜密度</td><td>20 ~ 26 kW/柜</td><td>超过 20kW/柜 必须做通道封闭或列间空调</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="s6">
+  <h2>6. 扩容路径</h2>
+  <table>
+    <thead><tr><th>阶段</th><th>规模</th><th>需要新增</th><th>架构是否变化</th></tr></thead>
+    <tbody>
+      <tr><td>当前</td><td>30 台 / 240 GPU</td><td>—</td><td>单层 8-plane，240/320 口</td></tr>
+      <tr><td>零成本扩容</td><td><b>40 台 / 320 GPU</b></td><td>仅 80 条 DAC + 机柜/供电</td><td><b>架构不变</b>，端口刚好用满（标准 SuperPOD 单元）</td></tr>
+      <tr><td>第 2 单元</td><td>40 → 80 台</td><td>新增 8 台 QM8790 组成 IB Unit 2</td><td>跨单元走 <b>Ethernet（RoCE/TCPIP）</b> 或加 spine 层做 IB 全互联</td></tr>
+      <tr><td>代际升级</td><td>H100/H200（NDR 400G）</td><td>交换机换 QM9700（64 × NDR）</td><td>QM8790 不支持 400G，需整批更换 —— 采购时若考虑 2~3 年内上 H 系，可现在就上 NDR 交换机 + CX7 转接</td></tr>
+    </tbody>
+  </table>
+  <div class="note">
+    <b>关于跨单元（&gt;40 台）：</b>业界主流做法不是把 IB 铺成两层超大网，而是
+    「一单元一 IB 域，跨单元用高速以太网做数据/存储同步」，多租户训练任务尽量落在同一单元内（SLURM 用 <code>constraint=fabricX</code> 打标）。
+    这样 SM 域小、故障半径小、扩容节奏灵活 —— 更适合租赁业务。
+  </div>
+</section>
+
+<section id="s7">
+  <h2>7. 对外租赁：租户隔离与运维</h2>
+
+  <h3>7.1 隔离模型（按售卖形态选）</h3>
+  <table>
+    <thead><tr><th>售卖形态</th><th>隔离手段</th><th>安全性</th><th>建议</th></tr></thead>
+    <tbody>
+      <tr><td><b>整机 8 卡</b>（推荐）</td><td>一机一租户，IB 口物理独占</td><td>★★★★★</td><td>首选方案，零配置工作量，无逃逸面</td></tr>
+      <tr><td>半机 4 卡</td><td>OpenSM <b>PKey 分区</b> + 主机 netns/IPoIB 子接口</td><td>★★★★</td><td>需严格 pkeys.csv 管理与节点侧 <code>rdma-core</code> 命名空间绑定</td></tr>
+      <tr><td>1~2 卡</td><td>PKey + SR-IOV VF + 每 VF 独立 PKey/iptables</td><td>★★★</td><td>不建议对外：多租户共享 PCIe/NVLink 域，性能与侧信道风险都难保证</td></tr>
+      <tr><td>存储 / 管理网</td><td>VLAN + VRF 硬隔离，租户不可路由</td><td>★★★★★</td><td>必须，且与 IB 平面完全分离</td></tr>
+    </tbody>
+  </table>
+
+  <h3>7.2 PKey 分区示例（半机出租场景）</h3>
+  <pre># /etc/rdma/opensm-fwd-partitions.conf  → 推给 master SM (SW-A0)
+# 每租户一个 PKey，只允许同分区成员互访
+default         0x7fff  full
+tenant_alpha    0x8001  full  Node01:1-4 Node02:1-4    # Plane A 前 4 口
+tenant_beta     0x8002  full  Node01:5-8 Node03:5-8
+# 8 台交换机都需 enable_partitioning，并统一分区文件版本
+
+# 节点侧：为每个 IB 口创建命名空间 + 子接口（ib0 保留给管理）
+mlnx_qos -i reth0                     # 确认服务等级 SL/VL 配置
+ibdev2netdev                          # 校验 mlx5_0..7 → rail 映射正确
+echo 0x8001 > /sys/class/infiniband/mlx5_0/ports/1/pkeys/0</pre>
+
+  <h3>7.3 计费与故障定位（租赁场景最容易起纠纷的地方）</h3>
+  <ul>
+    <li><b>指标采集</b>：8 台交换机 SNMP/gNMI + <code>ifhc / counters_*</code>，按端口统计租户实际收发字节，作为带宽 SLA 与计量依据。</li>
+    <li><b>线缆健康</b>：重点盯 <code>symbol_error</code>、<code>8b10b_error</code>、<code>link_downed</code>、<code>port_xmit_discards</code>；非零即换线，不要等性能投诉。</li>
+    <li><b>GPU 关联</b>：DCGM exporter + 节点 rail 映射表，故障可定位到「哪个租户的哪张卡哪根线」，直接出工单。</li>
+    <li><b>SLA 声明建议</b>：同 rail 跨机单流 ≥190 Gb/s；8 卡并发 all-to-all 每卡 ≥180 Gb/s；网络年可用率 99.9%（单平面冗余保证，单线故障不停业务）。</li>
+    <li><b>OpenSM 高可用</b>：master 在 SW-A0、standby 在 SW-A1（<code>sm_priority</code> 设为最高两档并分开机架）；关闭管理节点上的 SM（<code>not-a-SM</code>），避免脑裂。</li>
+  </ul>
+
+  <pre># opensm 启动关键项（交换机侧或管理节点侧统一）
+# /etc/rdma/opensm.conf
+subnet_manager_enabled      TRUE
+sm_priority                 14      # SW-A0=15, SW-A1=14, 其余=0
+max_sms                     2
+routing_engine              minhop          # 单层 fat-tree 用 minhop 即可；多轨均衡可上 torus/dfss
+log_max                     0x08
+thread_limit                1
+# 变更后：opensm --rerun / systemctl restart opensm && sminfo -a</pre>
+</section>
+
+<section id="s8">
+  <h2>8. 上线前验收清单</h2>
+  <table>
+    <thead><tr><th style="width:22%">项</th><th style="width:40%">命令</th><th>通过标准</th></tr></thead>
+    <tbody>
+      <tr><td>拓扑与无阻塞校验</td><td class="mono">ibdiagnet -c 1 --port_guid_db …</td><td>报告 0 告警；8 台 SW 各 30 口 up、10 口 down 且为预留；无 duplicate GUID</td></tr>
+      <tr><td>链路协商</td><td class="mono">iblinkinfo -l ; ibstat</td><td>240 口全部 <b>Active HDR (50Gb/s PAM4 → 200Gb/s)</b>，无降级到 100G/EDR</td></tr>
+      <tr><td>rail 亲和性</td><td class="mono">ibdev2netdev ; nvidia-smi topo -m</td><td>每节点 GPU i 与 mlx5_i 同 PCIe 域（PIX/PXB），跨 rail 为 NVLink</td></tr>
+      <tr><td>单流带宽</td><td class="mono">ib_write_bw -d mlx5_0 -x 3 -F --report_gbits</td><td>同 rail 跨机 ≥ <b>190 Gb/s</b>；双向 ≥ 380 Gb/s</td></tr>
+      <tr><td>并发全卡带宽</td><td class="mono">ib_write_bw … 8 卡并行脚本</td><td>每卡稳定 ≥ 180 Gb/s，无单卡被抢带宽（证明真无阻塞）</td></tr>
+      <tr><td>集合通信</td><td class="mono">all_reduce_perf -b 8 -e 2G -g 16 -t 1</td><td>2 机 16 卡 busbw ≈ <b>340 ~ 375 GB/s</b> 量级（HDR 8 卡典型）</td></tr>
+      <tr><td>时延</td><td class="mono">ib_write_lat -a -F</td><td>同 rail 跨机小消息 p50 &lt; 1.8 µs</td></tr>
+      <tr><td>SM 故障切换</td><td class="mono">systemctl stop opensm (SW-A0) ; sminfo -a</td><td>10~30s 内 SW-A1 接管，业务无中断</td></tr>
+      <tr><td>单线故障演练</td><td>拔任一节点 rail3 线</td><td>仅该节点 GPU3 出口丢失，其余 7 卡与全集群任务不受影响</td></tr>
+      <tr><td>错误计数</td><td class="mono">perfquery -x（symbol/8b10b/link_downed）</td><td>72 小时长跑后全部为 <b>0</b>（或已清零且无增长）</td></tr>
+      <tr><td>存储并发</td><td class="mono">fio 4K/1M 混跑 + 训练并行</td><td>计算网满负荷时存储吞吐掉幅 &lt; 5%（三网隔离验证）</td></tr>
+    </tbody>
+  </table>
+  <div class="note good">
+    <b>最容易翻车的三件事：</b>① 布线未按 rail 对应（性能掉 20~40%，且难以定位）；
+    ② DAC 长度不足临时用跳线串接（引入 symbol error）；
+    ③ 存储/管理流量误接入 IB 平面或共享 VLAN（租户隔离失效）。交付前逐条对照上表签字。
+  </div>
+</section>
+
+</main>
+
+<footer>
+  方案假设：DGX/HGX A100 8 卡整机 × 30，每机 8 × ConnectX-6 HDR(200Gb/s) 单口网卡、一卡一 GPU；1:1 无阻塞双平面；对外以整机租赁为主。
+  如实际为 PCIe 机型（每机 1~2 张 IB 卡）或需支持 H 系列 NDR 400G，交换机台数与型号需重算。
+</footer>
+
+<script>
+(function(){
+  var SW = ['SW-A0','SW-A1','SW-A2','SW-A3','SW-B0','SW-B1','SW-B2','SW-B3'];
+  var RACK = function(i){ if(i<=4)return 'R1'; if(i<=8)return 'R2'; if(i<=12)return 'R3';
+    if(i<=16)return 'R4'; if(i<=20)return 'R5'; if(i<=24)return 'R6'; if(i<=27)return 'R7'; return 'R8'; };
+  var rows = [];
+  for(var n=1;n<=30;n++){
+    for(var r=0;r<8;r++){
+      var plane = r<4?'A':'B';
+      var len = (n<=4||n>=28)?'2m DAC':'3m DAC';
+      rows.push({node:'Node'+String(n).padStart(2,'0'), rack:RACK(n), gpu:'GPU'+r,
+        nic:'mlx5_'+r, nodePort:'QSFP0', rail:'rail'+r, plane:plane,
+        sw:SW[r], swPort:String(n), cable:len+' HDR 200G', speed:'HDR 200Gb/s'});
+    }
+  }
+  var tb = document.querySelector('#cab tbody');
+  function render(){
+    var q=(document.getElementById('q').value||'').trim().toLowerCase();
+    var fp=document.getElementById('fPlane').value, fr=document.getElementById('fRack').value;
+    var html='', k=0;
+    for(var i=0;i<rows.length;i++){
+      var x=rows[i];
+      if(fp && x.plane!==fp) continue;
+      if(fr && x.rack!==fr) continue;
+      if(q && (x.node+x.gpu+x.nic+x.rail+x.sw+x.swPort).toLowerCase().indexOf(q)<0) continue;
+      k++;
+      html+='<tr><td class="mono">'+x.node+'</td><td>'+x.rack+'</td><td class="mono">'+x.gpu+
+        '</td><td class="mono">'+x.nic+'</td><td class="mono">'+x.nodePort+'</td><td class="mono">'+x.rail+
+        '</td><td>'+x.plane+'</td><td class="mono">'+x.sw+'</td><td class="mono"><b>'+x.swPort+
+        '</b></td><td>'+x.cable+'</td><td>'+x.speed+'</td></tr>';
+    }
+    tb.innerHTML=html;
+    document.getElementById('cnt').textContent='显示 '+k+' / '+rows.length+' 条链路';
+  }
+  ['q','fPlane','fRack'].forEach(function(id){
+    document.getElementById(id).addEventListener('input',render);
+    document.getElementById(id).addEventListener('change',render);
+  });
+  document.getElementById('csv').addEventListener('click',function(){
+    var head=['节点','机柜','GPU','节点网卡','节点端口','rail','平面','交换机','交换机端口','线缆','速率'];
+    var s=head.join(',')+'\n';
+    rows.forEach(function(x){s+=[x.node,x.rack,x.gpu,x.nic,x.nodePort,x.rail,x.plane,x.sw,x.swPort,'"'+x.cable+'"','"'+x.speed+'"'].join(',')+'\n';});
+    var b=new Blob([s],{type:'text/csv;charset=utf-8'});
+    var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='ib-cabling-30nodes.csv'; a.click();
+  });
+  render();
+})();
+</script>
+</body>
+</html>
