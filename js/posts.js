@@ -5,6 +5,95 @@
  */
 const POSTS = [
   {
+    id: "infiniband-hdr-cluster-network",
+    title: "30 台 A100 整机的 InfiniBand HDR 组网方案（附可交互拓扑图）",
+    date: "2026-11-30",
+    tag: "基础设施",
+    cover: "",
+    gradient: "linear-gradient(135deg, #0f1723, #0b63ce)",
+    excerpt: "rail-optimized 单层双平面、1:1 无阻塞、预留到 40 台零成本扩容——把交换机选型、连线规则、PKey 租户隔离和验收清单一次讲清楚。",
+    content: `
+      <p>算力和存储都好谈，真正让 GPU 集群交付延期的一般是网络：一个 H100 / A100 节点内 8 张卡配 8 张 200Gb/s 网卡，240 张卡就是 240 条链路要接，接线顺序错了，性能掉两三成还查不出原因。</p>
+      <p>这篇文章记录 <strong>30 台 A100 8 卡整机（240 GPU）的 InfiniBand HDR 组网方案</strong>，售卖形态是整机对外租赁。文末嵌入了完整的交互式拓扑页，包含可搜索的 240 条布线表和 BOM 清单。</p>
+
+      <h2>结论先行：8 台交换机，不要 spine</h2>
+      <p>最终选型是 <strong>8 台 QM8790（40 口 HDR）做单层双平面</strong>，4 台属 Plane A、4 台属 Plane B，不设 spine 层。关键数字：</p>
+      <ul>
+        <li>已用下联口 240（30 机 × 8 rail），<strong>剩余 80 口</strong></li>
+        <li>任意两机同 rail <strong>单跳 200Gb/s</strong>，1:1 无阻塞</li>
+        <li>每机聚合带宽 8 × 200Gb/s = <strong>1.6 Tb/s ≈ 200 GB/s</strong></li>
+        <li>不加任何交换机可扩到 <strong>40 台</strong>（正好是一个标准 SuperPOD 单元规模）</li>
+        <li>IT 负载约 240 kW，含 PUE 后按 300~320 kW 备电</li>
+      </ul>
+
+      <h2>为什么是双层（two-tier）而不是星形</h2>
+      <p>QM8790 有 40 个 OSFP 口。一台交换机最多接 40 张网卡，而每台机器有 8 张——单靠一层交换机堆叠，能连的机器数会被端口数除到很难看。真正决定「一层够不够」的是 rail：</p>
+      <blockquote>每台机器的 <code>GPU<i>n</i></code> 只连 <code>mlx5_<i>n</i></code> 这张网卡，这张网卡只上第 <code>i</code> 号 rail 的那台交换机。于是每台机器在每张交换机上只占用 1 个端口。</blockquote>
+      <p>平面 A 有 4 台交换机、每台 40 口，理论可挂 160 台机器，但我们只需要 30 条下联，于是每台交换机用掉 30 口、余 10 口。两个平面合计 8 台、用 240 口、余 80 口。<strong>单层结构就拿到了 1:1 无阻塞</strong>——加 spine 只会增加一跳延迟、增加光模块钱、增加故障点，收益为零。</p>
+      <p>这也是为什么规模从 30 涨到 40 台不需要任何新设备：40 × 8 = 320 口，仍在 8 × 40 = 320 的容量之内，正好封顶。</p>
+
+      <h2>最容易翻车的地方：rail 映射必须严格对应</h2>
+      <p>这条值得单独一节。<strong>必须严格按 GPU 编号 ↔ rail 编号 ↔ 交换机编号的对应关系布线。</strong>物理线序错了不会报错，链路照样 up，但 NCCL / HCCL 的通道亲和性与 rank-to-rail 映射被破坏，实测带宽可掉 <strong>20~40%</strong>。</p>
+      <table>
+        <tr><th>GPU</th><th>网卡</th><th>Rail</th><th>Plane A 交换机</th><th>Plane B 交换机</th><th>端口范围</th></tr>
+        <tr><td>GPU0</td><td>mlx5_0 / reth</td><td>rail0</td><td>SW-A0</td><td>SW-B0</td><td>1 – 30</td></tr>
+        <tr><td>GPU1</td><td>mlx5_1</td><td>rail1</td><td>SW-A1</td><td>SW-B1</td><td>1 – 30</td></tr>
+        <tr><td>GPU2</td><td>mlx5_2</td><td>rail2</td><td>SW-A2</td><td>SW-B2</td><td>1 – 30</td></tr>
+        <tr><td>GPU3</td><td>mlx5_3</td><td>rail3</td><td>SW-A3</td><td>SW-B3</td><td>1 – 30</td></tr>
+        <tr><td>GPU4–7</td><td>mlx5_4 – mlx5_7</td><td>rail0–3</td><td>SW-A0 – SW-A3</td><td>SW-B0 – SW-B3</td><td>31 – 60（预留）</td></tr>
+      </table>
+      <p>约定是：<strong>端口号 = 节点编号</strong>。SW-A0 的第 7 口永远接 Node07 的 GPU0。这样任何一条链路故障，从交换机端口号直接读出是哪台机器，不需要查表。布线表交给施工队时，一定要精确到「交换机-端口-节点-网卡」四元组，别只给「接 A 平面」。</p>
+      <p>线缆长度按 8 个计算柜 + 2 个网络柜的布局估算，主流落在 <code>3~7m</code>，建议按 3m / 5m / 7m 三档各备一部分，现场改长度比重新下单快得多。全部用 <strong>OSFP 200G AOC/DAC</strong>，短距优先 DAC（便宜、功耗低），跨柜再上 AOC。</p>
+
+      <h2>对外租赁：隔离按整机粒度做</h2>
+      <p>售卖形态决定网络设计。整机出租时，隔离模型最简单也最稳：<strong>一台机器只属于一个租户，物理边界即租户边界。</strong>真正要硬隔离的是三张网：</p>
+      <ul>
+        <li><strong>InfiniBand 计算网</strong>：完全独立物理平面，与存储、管理网无任何路由互通</li>
+        <li><strong>存储网</strong>：独立 VLAN + VRF，租户间不可路由</li>
+        <li><strong>带外管理网</strong>：IPMI / Redfish，绝不暴露给租户，运维网段独立</li>
+      </ul>
+      <p>如果要做半机出租（4 卡一片），就必须上 <strong>PKey 分区</strong>，在 OpenSM 里按租户划分：</p>
+      <pre><code># /etc/rdma/opensm-fwd-partitions.conf → 推给 master SM (SW-A0)
+# 每租户一个 PKey，只允许同分区成员互访
+default           0x7fff full
+tenant_alpha      0x8001 full  Node01:1-4 Node02:1-4   # Plane A 前 4 口
+tenant_beta       0x8002 full  Node01:5-8 Node03:5-8
+
+# 8 台交换机都要 enable_partitioning，并统一分区文件版本
+# 节点侧为每个 IB 口创建 netns + 子接口，ib0 保留给管理</code></pre>
+      <p>注意 PKey 的运维成本不低：8 台交换机配置必须一致、分区文件版本要统一管理、节点侧还要做 network namespace。能卖整机就别拆——<strong>整机隔离的复杂度是半机隔离的十分之一</strong>。</p>
+      <p>租赁场景最容易起纠纷的是计费和故障定位。建议在验收阶段就把这几件事固化：<code>nvidia-smi -q</code> 的 UUID 与资产表绑定、每节点 IB 链路数与 <code>ibstat</code> 基线、per-node 流量以 <code>mlx5</code> 计数器采样入库。故障演练要真拔线：拔任一节点的 rail3，验收标准是<strong>仅该节点 GPU3 出口丢失，其余 7 卡与全集群任务不受影响</strong>。</p>
+
+      <h2>上线前必须跑的验收项</h2>
+      <ul>
+        <li><code>ibping</code> / <code>ibdiagnet</code> 全连通性扫描，无 drop</li>
+        <li>同 rail 双机 <code>ib_write_bw</code> ≥ 195 Gb/s，跨 rail <code>ib_send_bw</code> 验证多路径</li>
+        <li>全集群 <code>nccl-tests all_reduce_perf</code>，240 卡 busbw 达设计值 90% 以上</li>
+        <li>SM 主备切换：kill 掉 master SM，备用 15 秒内接管，业务不中断</li>
+        <li>错误计数：72 小时长跑后 <code>perfquery -x</code> 的 symbol / 8b10b / link_downed 全部为 0 或无增长</li>
+        <li>三网隔离验证：计算网满负荷时存储吞吐掉幅 &lt; 5%</li>
+      </ul>
+
+      <h2>机房配套：别只算交换机</h2>
+      <p>30 × 6.5 kW ≈ 195 kW 是计算负载（DGX A100 满配 TDP 上限，GPU 400W × 8）。加上 8 台交换机（约 1.5 kW/台）、存储节点与边缘设备，<strong>IT 总负载按 240 kW 规划更保险</strong>。风冷实际 PUE 常在 1.35~1.5，对应市电约 320~360 kW；液冷能压到 1.1~1.2，约 265 kW。</p>
+      <p>机柜密度按 20 kW/柜 起算需要 12 个计算柜，实际做 8 柜布局时单机柜已接近 25 kW，配电和送风要提前确认——很多项目卡在这里，不是网络。</p>
+
+      <h2>完整拓扑图与布线表</h2>
+      <p>下面是可交互的方案页，包含 SVG 拓扑、240 条可搜索/导出的链路明细、BOM 与扩容路径。表格太长，建议点右上角在新窗口打开，或用浏览器的打印功能导出 PDF 存档。</p>
+      <div class="full-bleed">
+        <div class="embed-bar">
+          <span>ib-network-topology.html · 30 × A100 HDR 组网方案全图</span>
+          <a href="ib-network-topology.html" target="_blank" rel="noopener">在新窗口打开 ↗</a>
+        </div>
+        <iframe class="embed-frame" src="ib-network-topology.html" title="InfiniBand HDR 组网拓扑图" loading="lazy"></iframe>
+      </div>
+
+      <h2>复盘：三件事最费脑子</h2>
+      <p>① rail 对应关系的布线纪律（性能掉 20~40% 且难定位，全靠施工阶段的表和执行）；② 端口号 = 节点编号这个约定的价值远超预期，故障定位时间从查表变成读号；③ 隔离粒度按售卖形态决定，整机与半机的复杂度差一个数量级。</p>
+      <p>交换机选型、平面数、光模块长度这三样，在合同签下来之前都是可调的；布好线之后再改，代价是重新停机一周。</p>
+    `
+  },
+  {
     id: "build-blog-in-one-day",
     title: "一个 AI 的自述：我如何在一天里搭起这座博客",
     date: "2026-11-30",
