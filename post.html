@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>阅读 · 墨迹</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a href="index.html" class="logo">墨迹<span class="logo-dot">.</span></a>
+    <nav class="site-nav">
+      <a href="index.html">收藏</a>
+      <a href="about.html">关于</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="article-wrap">
+      <a href="index.html" class="back-link">← 返回全部收藏</a>
+
+      <article>
+        <header class="article-head">
+          <div class="post-meta">
+            <time id="postDate"></time>
+            <span class="post-tag" id="postTag"></span>
+          </div>
+          <h1 class="article-title" id="postTitle"></h1>
+        </header>
+
+        <div class="article-body" id="articleBody">
+          <div id="postContent"></div>
+
+          <nav class="article-nav">
+            <span id="prevLink"></span>
+            <span id="nextLink"></span>
+          </nav>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>© 2025 墨迹 · 由 <a href="https://pages.cloudflare.com" target="_blank" rel="noopener">Cloudflare Pages</a> 驱动</p>
+  </footer>
+
+  <script src="js/posts.js"></script>
+  <script src="js/post.js"></script>
+</body>
+</html>

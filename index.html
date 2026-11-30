@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>墨迹 · 收藏</title>
+  <meta name="description" content="个人博客 · 收藏一切值得记录的瞬间">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a href="index.html" class="logo">墨迹<span class="logo-dot">.</span></a>
+    <nav class="site-nav">
+      <a href="index.html" class="active">收藏</a>
+      <a href="about.html">关于</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="page-head">
+      <h1 class="page-title">收藏</h1>
+      <p class="page-sub">写作、观察与生活的碎片集合</p>
+    </section>
+
+    <div class="filter-bar" id="filterBar">
+      <button class="filter-btn active" data-tag="all">全部</button>
+      <!-- 标签按钮由 JS 生成 -->
+    </div>
+
+    <section class="post-grid" id="postGrid">
+      <!-- 文章卡片由 JS 渲染 -->
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>© 2025 墨迹 · 由 <a href="https://pages.cloudflare.com" target="_blank" rel="noopener">Cloudflare Pages</a> 驱动</p>
+  </footer>
+
+  <script src="js/posts.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
