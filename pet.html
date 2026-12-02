@@ -29,6 +29,9 @@
       <div class="pet-scene" id="petScene">
         <div class="pet-bubble" id="petBubble" role="status" aria-live="polite"></div>
 
+        <!-- 3D 舞台：加载成功后显示，失败时自动隐藏并保留下面的 SVG -->
+        <canvas id="petScene3d" class="pet-canvas" aria-label="3D 小猫，可拖动旋转视角" role="img"></canvas>
+
         <svg id="cat" class="cat" viewBox="0 0 260 300" role="img" aria-label="灰白条纹的电子宠物猫">
           <defs>
             <radialGradient id="gFur" cx="42%" cy="28%" r="74%">
@@ -180,7 +183,7 @@
           <button type="button" data-act="sleep">💤 睡觉</button>
         </div>
 
-        <p class="pet-hint">也可以直接点它：<strong>摸头</strong>会呼噜，<strong>挠肚子</strong>看心情，<strong>拉尾巴</strong>会炸毛。</p>
+        <p class="pet-hint">也可以直接点它：<strong>摸头</strong>会呼噜，<strong>挠肚子</strong>看心情，<strong>拉尾巴</strong>会炸毛。3D 模式下<strong>按住拖动</strong>可绕着它转一圈，松手自动回正。</p>
         <p class="pet-meta" id="petMeta"></p>
         <button type="button" class="pet-reset" id="petReset">重新养一只</button>
       </aside>
@@ -192,5 +195,52 @@
   </footer>
 
   <script src="js/pet.js"></script>
+
+  <script>
+  /* Three.js 加载器：CDN 优先，失败退回本地 vendor，再失败则保留 2D 版本 */
+  (function () {
+    var scene = document.getElementById("petScene");
+    scene.classList.add("loading");
+
+    function note(text) {
+      var n = document.createElement("div");
+      n.className = "pet-3d-fallback";
+      n.textContent = text;
+      scene.appendChild(n);
+    }
+    function load(src, next) {
+      var s = document.createElement("script");
+      s.src = src;
+      s.onload = next;
+      s.onerror = next;
+      document.head.appendChild(s);
+    }
+    window.Pet3DReady = function () {
+      scene.classList.remove("loading");
+      note("3D · 拖动可转视角");
+    };
+    window.Pet3DFailed = function () {
+      scene.classList.remove("loading");
+      /* canvas 无内容时隐藏，回到 SVG 动画 */
+      var c = document.getElementById("petScene3d");
+      if (c) c.remove();
+      document.body.classList.remove("pet-3d");
+    };
+
+    load("https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js", function () {
+      if (window.THREE) return boot();
+      load("vendor/three.min.js", function () {
+        if (window.THREE) return boot();
+        window.Pet3DFailed();
+      });
+    });
+
+    function boot() {
+      load("js/pet3d.js", function () {
+        if (!document.body.classList.contains("pet-3d")) window.Pet3DFailed();
+      });
+    }
+  })();
+  </script>
 </body>
 </html>

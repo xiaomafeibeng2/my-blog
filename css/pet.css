@@ -47,6 +47,51 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* ---------- 3D 舞台 ---------- */
+.pet-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+  cursor: grab;
+  touch-action: none;
+}
+.pet-canvas:active { cursor: grabbing; }
+
+/* 3D 就绪：换成 canvas，隐藏 SVG 与 2D 特效层里的旧动画 */
+body.pet-3d .pet-canvas { display: block; }
+body.pet-3d .cat { display: none; }
+
+.pet-3d-fallback {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  font-size: 11px;
+  font-family: var(--sans);
+  color: var(--ink-faint);
+  background: rgba(255, 255, 255, .7);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 3px 8px;
+  z-index: 3;
+}
+
+/* 加载中的骨架 */
+.pet-scene.loading::before {
+  content: "";
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 54px; height: 54px;
+  margin: -27px;
+  border: 3px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: petSpin .9s linear infinite;
+  z-index: 4;
+}
+@keyframes petSpin { to { transform: rotate(360deg); } }
+
 .pet-shadow {
   fill: rgba(26, 26, 26, .10);
   transform-origin: 130px 288px;

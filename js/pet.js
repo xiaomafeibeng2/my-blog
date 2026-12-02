@@ -241,6 +241,7 @@
   function act(kind, silent) {
     var s = state;
     var leveled = false;
+    var bellyLucky = false;
 
     if (kind === "feed") {
       if (s.asleep) return;
@@ -286,7 +287,8 @@
         say(pick(LINES.happy));
       }
     } else if (kind === "belly") {
-      if (Math.random() < 0.45 || moodOf(s) === "angry") {
+      bellyLucky = !(Math.random() < 0.45 || moodOf(s) === "angry");
+      if (!bellyLucky) {
         s.angryUntil = now() + 20000;
         s.happy = clamp(s.happy - 8);
         anim("angry");
@@ -307,11 +309,34 @@
       say(pick(LINES.angry));
     }
 
-    if (leveled) { setTimeout(function () { say(pick(LINES.levelup)); burst(["🌟", "✨"], 6); }, 700); }
+    if (leveled) {
+      setTimeout(function () {
+        say(pick(LINES.levelup)); burst(["🌟", "✨"], 6);
+        emit("levelup");
+      }, 700);
+    }
     s.lastSeen = now();
     save(s);
     render();
+    emit(kind, kind === "belly" ? { lucky: bellyLucky } : null);
   }
+
+  /* 通知 3D 层（js/pet3d.js）；无 3D 时事件没人监听，不影响 */
+  function emit(kind, extra) {
+    try {
+      var d = { kind: kind, state: state, mood: moodOf(state) };
+      if (extra) for (var k in extra) d[k] = extra[k];
+      window.dispatchEvent(new CustomEvent("pet:act", { detail: d }));
+    } catch (e) { /* 老浏览器忽略 */ }
+  }
+
+  /* 暴露给 3D 层读取实时状态 */
+  window.PetAPI = {
+    state: function () { return state; },
+    mood: function () { return moodOf(state); },
+    act: act,
+    say: say
+  };
 
   function anim(cls) {
     if (!els.cat) return;
