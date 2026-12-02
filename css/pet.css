@@ -1,0 +1,377 @@
+/* ============================================================
+   电子宠物「喵」— 样式
+   配色沿用博客主题变量（css/style.css 的 :root）
+   ============================================================ */
+
+.pet-page { background: var(--bg); }
+
+.pet-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: stretch;
+  margin-bottom: 48px;
+}
+
+/* ---------- 舞台 ---------- */
+.pet-scene {
+  position: relative;
+  min-height: 420px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background:
+    radial-gradient(120% 80% at 50% 0%, #ffffff 0%, var(--bg-card) 55%, #f2efe8 100%);
+  overflow: hidden;
+  cursor: default;
+  box-shadow: 0 18px 40px -28px rgba(26, 26, 26, .28);
+}
+
+.pet-scene::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 46%;
+  background: linear-gradient(to bottom, rgba(181, 80, 42, 0), rgba(181, 80, 42, .05));
+  pointer-events: none;
+}
+
+.cat {
+  position: absolute;
+  left: 50%;
+  bottom: 26px;
+  width: min(58%, 260px);
+  height: auto;
+  transform: translateX(-50%);
+  overflow: visible;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pet-shadow {
+  fill: rgba(26, 26, 26, .10);
+  transform-origin: 130px 288px;
+}
+
+/* ---------- 猫的身体部件 ---------- */
+.fur   { fill: url(#gFur); }
+.stripe { fill: none; stroke: #8d7c6d; stroke-width: 7; stroke-linecap: round; opacity: .55; }
+.belly, .muzzle { fill: url(#gBelly); }
+.cheek { fill: url(#gBelly); opacity: .95; }
+.paw   { fill: #f6ecdf; }
+.ear-in { fill: #e8a9a2; opacity: .85; }
+.nose  { fill: #e08a7c; }
+.brow  { fill: none; stroke: #efe3d4; stroke-width: 4; stroke-linecap: round; opacity: .8; }
+.whiskers path { fill: none; stroke: #fbf6ef; stroke-width: 2.2; stroke-linecap: round; opacity: .9; }
+.blush { fill: #f0a894; opacity: 0; transition: opacity .35s ease; }
+.mouth { fill: none; stroke: #7d6a5c; stroke-width: 3.2; stroke-linecap: round; }
+.mouth-frown { display: none; }
+
+.ball  { fill: url(#gEye); }
+.pupil { fill: #171717; transform-origin: center; }
+.glint { fill: #ffffff; opacity: .92; }
+.glint-sm { opacity: .6; }
+.lid { fill: var(--bg-card); opacity: 0; transform-origin: center; transform-box: fill-box; }
+
+.head { transform-origin: 130px 150px; }
+.body { transform-origin: 130px 260px; }
+.tail { transform-origin: 186px 246px; }
+.cat-scale { transform-origin: 130px 288px; }
+.arm { transform-origin: center; transform-box: fill-box; }
+
+/* 呼吸 */
+@keyframes petBreathe {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50%      { transform: translateY(-2px) scale(1.012); }
+}
+.cat.idle .body { animation: petBreathe 3.2s ease-in-out infinite; }
+
+@keyframes petTail {
+  0%, 100% { transform: rotate(-6deg); }
+  50%      { transform: rotate(12deg); }
+}
+.cat.idle .tail { animation: petTail 2.6s ease-in-out infinite; }
+
+@keyframes petBlink {
+  0%, 92%, 100% { opacity: 0; }
+  94%, 97%      { opacity: 1; }
+}
+.cat.idle .lid { animation: petBlink 5.4s infinite; }
+.cat.happy .lid { animation-duration: 3.2s; }
+
+/* 走路 / 小跑 */
+@keyframes petWalk {
+  0%   { transform: translateX(-50%) translateY(0); }
+  25%  { transform: translateX(-50%) translateY(-4px); }
+  50%  { transform: translateX(-50%) translateY(0); }
+  75%  { transform: translateX(-50%) translateY(-4px); }
+  100% { transform: translateX(-50%) translateY(0); }
+}
+.cat.walk .cat-scale { animation: none; }
+.cat.walk { animation: petWalk .5s linear infinite; }
+.cat.walk .arm-l { transform: rotate(9deg); }
+.cat.walk .arm-r { transform: rotate(-9deg); }
+
+/* 开心蹦跳 */
+@keyframes petHop {
+  0%, 100% { transform: translateX(-50%) translateY(0) scale(1, 1); }
+  30%      { transform: translateX(-50%) translateY(-26px) scale(.97, 1.05); }
+  55%      { transform: translateX(-50%) translateY(0) scale(1.06, .93); }
+  70%      { transform: translateX(-50%) translateY(-10px) scale(1, 1); }
+}
+.cat.hop { animation: petHop .72s ease; }
+
+/* 被摸：眯眼 + 蹭手 */
+@keyframes petRub {
+  0%, 100% { transform: translateX(-50%) rotate(0); }
+  30%      { transform: translateX(-52%) rotate(-3deg); }
+  65%      { transform: translateX(-48%) rotate(3deg); }
+}
+.cat.pet .head { animation: petRub 1s ease-in-out 2; }
+.cat.pet .blush { opacity: .55; }
+
+/* 吃东西 */
+@keyframes petChew {
+  0%, 100% { transform: translateX(-50%) scaleY(1); }
+  50%      { transform: translateX(-50%) scaleY(.985) translateY(2px); }
+}
+.cat.eat { animation: petChew .28s ease-in-out 5; }
+.cat.eat .mouth-smile { display: none; }
+
+/* 睡觉 */
+.cat.sleep .pupil { opacity: 0; }
+.cat.sleep .lid { opacity: 1; transform: scaleY(.16); }
+.cat.sleep .whiskers { opacity: .5; }
+.cat.sleep .tail { animation: none; }
+@keyframes petSleepBob {
+  0%, 100% { transform: translateX(-50%) translateY(0) scale(.985, .99); }
+  50%      { transform: translateX(-50%) translateY(3px) scale(1, .98); }
+}
+.cat.sleep { animation: petSleepBob 2.8s ease-in-out infinite; }
+
+/* 炸毛 / 生气 */
+@keyframes petShake {
+  0%, 100% { transform: translateX(-50%) rotate(0); }
+  20%      { transform: translateX(-51%) rotate(-4deg); }
+  40%      { transform: translateX(-49%) rotate(4deg); }
+  60%      { transform: translateX(-51%) rotate(-3deg); }
+  80%      { transform: translateX(-49%) rotate(2deg); }
+}
+.cat.angry { animation: petShake .5s ease; }
+.cat.angry .ear-l { transform: rotate(-14deg); transform-origin: 100px 70px; }
+.cat.angry .ear-r { transform: rotate(14deg); transform-origin: 160px 70px; }
+.cat.angry .mouth-smile { display: none; }
+.cat.angry .mouth-frown { display: block; }
+.cat.angry .tail { animation: petTail .5s ease-in-out infinite; }
+
+/* 无精打采（饿 / 心情差） */
+.cat.sad .head { transform: translateY(6px) rotate(4deg); }
+.cat.sad .ear-l { transform: rotate(-22deg); transform-origin: 100px 70px; }
+.cat.sad .ear-r { transform: rotate(22deg); transform-origin: 160px 70px; }
+.cat.sad .mouth-smile { display: none; }
+.cat.sad .mouth-frown { display: block; }
+.cat.sad .blush { opacity: 0; }
+
+/* 脏兮兮（清洁度低） */
+.cat.dirty .fur { filter: saturate(.6) brightness(.94); }
+.cat.dirty .whiskers { opacity: .45; }
+
+/* ---------- 气泡 ---------- */
+.pet-bubble {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  transform: translate(-50%, 6px) scale(.9);
+  max-width: 74%;
+  padding: 9px 15px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg-card);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .25s ease, transform .25s ease;
+  box-shadow: 0 10px 24px -18px rgba(26, 26, 26, .35);
+  z-index: 3;
+}
+.pet-bubble.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.pet-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -6px; left: 50%;
+  width: 11px; height: 11px;
+  margin-left: -5px;
+  background: var(--bg-card);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  transform: rotate(45deg);
+}
+
+/* ---------- 飘出的特效（爱心 / 小鱼干 / Zzz） ---------- */
+.pet-fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
+.fx {
+  position: absolute;
+  font-size: 20px;
+  line-height: 1;
+  animation: fxUp 1.1s ease-out forwards;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,.12));
+}
+@keyframes fxUp {
+  0%   { opacity: 0; transform: translateY(0) scale(.6); }
+  20%  { opacity: 1; transform: translateY(-10px) scale(1.1); }
+  100% { opacity: 0; transform: translateY(-88px) scale(.9); }
+}
+
+/* ---------- 面板 ---------- */
+.pet-panel {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--bg-card);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.pet-id { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pet-name {
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--ink);
+  background: transparent;
+  border: none;
+  border-bottom: 1px dashed var(--line);
+  padding: 2px 4px;
+  width: 8em;
+}
+.pet-name:focus { outline: none; border-bottom-color: var(--accent); }
+.pet-level { font-size: 13px; color: var(--accent); font-family: var(--sans); white-space: nowrap; }
+
+.pet-stats { display: flex; flex-direction: column; gap: 12px; }
+.stat { display: grid; grid-template-columns: 3.5em 1fr 2.6em; align-items: center; gap: 12px; }
+.stat-label { font-size: 13px; color: var(--ink-soft); font-family: var(--sans); }
+.stat-num { font-size: 13px; color: var(--ink-faint); font-family: var(--sans); text-align: right; font-variant-numeric: tabular-nums; }
+.bar {
+  height: 8px;
+  border-radius: 99px;
+  background: var(--line);
+  overflow: hidden;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 99px;
+  background: var(--accent);
+  transition: width .45s ease, background .45s ease;
+}
+#barHappy { background: #d98a3f; }
+#barEnergy { background: #5c8a6e; }
+.stat-xp .bar i { background: #8a7fb5; }
+.bar.low i { background: #c0392b !important; }
+
+.pet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pet-actions button {
+  font-family: var(--sans);
+  font-size: 14px;
+  padding: 11px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform .12s ease, border-color .2s ease, background .2s ease;
+}
+.pet-actions button:hover { border-color: var(--accent); background: var(--bg-card); }
+.pet-actions button:active { transform: scale(.96); }
+.pet-actions button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+.pet-actions button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.pet-hint { font-size: 13px; line-height: 1.7; color: var(--ink-soft); font-family: var(--sans); margin: 0; }
+.pet-hint strong { color: var(--ink); }
+.pet-meta { font-size: 12px; color: var(--ink-faint); font-family: var(--sans); margin: 0; }
+.pet-reset {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  border-bottom: 1px solid transparent;
+  color: var(--ink-faint);
+  font-size: 12px;
+  font-family: var(--sans);
+  cursor: pointer;
+  padding: 0;
+}
+.pet-reset:hover { color: #c0392b; border-bottom-color: currentColor; }
+
+/* ---------- 首页嵌入式小挂件 ---------- */
+.pet-widget {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  font-family: var(--sans);
+}
+.pet-widget-card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg-card);
+  padding: 10px 14px;
+  box-shadow: 0 14px 30px -22px rgba(26,26,26,.4);
+  font-size: 12px;
+  color: var(--ink-soft);
+  line-height: 1.6;
+  max-width: 190px;
+}
+.pet-widget-card b { color: var(--ink); font-size: 13px; }
+.pet-widget-card a { color: var(--accent); }
+.pet-widget-mini {
+  width: 92px;
+  height: 92px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: radial-gradient(120% 80% at 50% 0%, #fff 0%, var(--bg-card) 60%, #f2efe8 100%);
+  cursor: pointer;
+  padding: 0;
+  overflow: hidden;
+  display: block;
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.pet-widget-mini:hover { transform: translateY(-3px); box-shadow: 0 16px 28px -20px rgba(26,26,26,.45); }
+.pet-widget-mini svg { width: 100%; height: 100%; display: block; }
+.pet-widget-mini .dot {
+  position: absolute;
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  background: #c0392b;
+  border: 2px solid var(--bg-card);
+}
+.pet-widget-wrap { position: relative; }
+.pet-widget-wrap.need .dot { display: block; animation: dotPulse 1.4s ease-in-out infinite; }
+.pet-widget-wrap.ok .dot { display: none; }
+@keyframes dotPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.35); } }
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 860px) {
+  .pet-stage { grid-template-columns: 1fr; }
+  .pet-scene { min-height: 340px; }
+  .cat { width: min(50%, 220px); }
+}
+@media (max-width: 520px) {
+  .pet-actions { grid-template-columns: 1fr 1fr; }
+  .pet-widget-card { display: none; }
+  .pet-widget-mini { width: 74px; height: 74px; }
+}
+
+/* ---------- 尊重「减少动效」偏好 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .cat.idle .body, .cat.idle .tail, .cat.idle .lid,
+  .cat.walk, .cat.hop, .cat.sleep, .cat.eat, .cat.angry, .cat.pet .head { animation: none !important; }
+  .fx { animation-duration: .01s; }
+}
